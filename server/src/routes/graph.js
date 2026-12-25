@@ -21,7 +21,7 @@ router.get("/", asyncHandler(async (req, res) => {
       offset,
       with_payload: true,
       with_vector: false,
-    }));
+    });
     for (const point of page.points) {
       for (const [name, type] of Object.entries(point.payload.graphEntityTypes || {})) {
         if (!types.has(name)) types.set(name, type);
@@ -55,6 +55,6 @@ router.get("/", asyncHandler(async (req, res) => {
     id: key,
   }));
   res.json({ nodes, links });
-});
+}));
 
 export default router;
