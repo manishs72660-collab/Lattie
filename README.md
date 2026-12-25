@@ -68,10 +68,40 @@ then ask in **Ask**:
 
 Open **Knowledge graph** to explore the extracted entities.
 
-## Evaluation (for your resume numbers)
-1. Put 15-20 questions + expected answers in `server/eval/questions.json`.
-2. `cd server && EVAL_EMAIL=you@example.com npm run eval`
-3. It compares **plain vector RAG vs. the agentic graph RAG** with an LLM judge and prints both accuracies.
+## Evaluation
+
+The evaluation dataset is `server/eval/questions.json`. Each entry contains:
+- `type`: `factual`, `multi_hop`, or `unanswerable`
+- `question`: the user question
+- `expected`: the expected answer
+- optional `relevant_doc_ids`: document IDs used for retrieval hit-rate measurement
+
+To preserve existing questions and append new questions generated from ready documents:
+```bash
+cd server
+npm run gen:testdocs
+# Upload the generated PDFs in the app, wait until they are Ready, then:
+EVAL_EMAIL=you@example.com npm run eval:gen
+```
+Set `EVAL_OUTPUT_PATH` to write generated questions somewhere other than `server/eval/questions.json`.
+
+Run the comparison with an existing evaluation user:
+```bash
+cd server
+EVAL_EMAIL=you@example.com npm run eval
+```
+`EVAL_DATASET_PATH` can override the dataset path and `EVAL_REPORT_DIR` can override the report directory. The report is written as timestamped JSON under `server/eval/reports/`.
+
+The baseline embeds the question, performs vector-only Qdrant search with per-user document isolation, and generates an answer with the configured GROQ chat model. The agentic system runs the existing LangGraph route/retrieve/grade/rewrite/generate/check pipeline.
+
+The report separates factual, multi-hop, and unanswerable questions and records:
+- total, successful, and failed executions
+- LLM-judged correctness
+- retrieval hit rate when `relevant_doc_ids` is present
+- average execution time
+- baseline and agentic answers, retrieved document IDs, route, and judge reasons
+
+LLM-judged correctness is not objectively verified accuracy. Retrieval hit rate is a separate metric. Human-verified correctness is intentionally reported as `null` until a reviewer supplies it. Evaluation infrastructure, model availability, document corpus, and retrieval thresholds can affect results, so do not report accuracy improvements until real reports support them.
 
 ## Deploy
 - **Backend → Render / Railway**: root `server`, build `npm install`, start `npm start`. Add all `.env` values and set `CLIENT_URL=https://lattie.vercel.app` in the hosting dashboard. Health check path: `/health` (also available at `/api/health`).

@@ -2,11 +2,12 @@ import { Router } from "express";
 import { qdrant, COLLECTION, userFilter } from "../config/qdrant.js";
 import { auth } from "../middleware/auth.js";
 import { norm } from "../utils/helpers.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
 const router = Router();
 router.use(auth);
 
-router.get("/", async (req, res) => {
+router.get("/", asyncHandler(async (req, res) => {
   const must = [...userFilter(req.user.id, "chunk").must];
   if (req.query.docId) must.push({ key: "docId", match: { value: String(req.query.docId) } });
 
@@ -20,7 +21,7 @@ router.get("/", async (req, res) => {
       offset,
       with_payload: true,
       with_vector: false,
-    });
+    }));
     for (const point of page.points) {
       for (const [name, type] of Object.entries(point.payload.graphEntityTypes || {})) {
         if (!types.has(name)) types.set(name, type);

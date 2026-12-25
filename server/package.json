@@ -10,7 +10,8 @@
     "index": "node scripts/createVectorIndex.js",
     "eval": "node scripts/eval.js",
     "eval:gen": "node scripts/generateQuestions.js",
-    "gen:testdocs": "node scripts/generateTestDocs.js"
+    "gen:testdocs": "node scripts/generateTestDocs.js",
+    "test": "node --test"
   },
   "dependencies": {
     "@langchain/core": "^0.3.0",

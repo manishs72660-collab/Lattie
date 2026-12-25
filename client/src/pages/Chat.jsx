@@ -15,7 +15,13 @@ const SUGGESTIONS = [
 
 export default function Chat() {
   const dispatch = useDispatch();
-  const { messages, streaming, live, error } = useSelector((s) => s.chat);
+  const chatState = useSelector((s) => s.chat);
+  const activeId = chatState.activeId;
+  const conversation = activeId ? chatState.conversations[activeId] : null;
+  const messages = conversation?.messages || [];
+  const streaming = conversation?.streaming || false;
+  const live = conversation?.live || { steps: [], text: "", route: null };
+  const error = conversation?.error || null;
   const docs = useSelector((s) => s.docs);
   const [text, setText] = useState("");
   const bottom = useRef();

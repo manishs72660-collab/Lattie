@@ -23,7 +23,7 @@ export async function ensureQdrantCollection() {
   }
 
   const indexedFields = new Set(Object.keys(details.payload_schema || {}));
-  for (const field of ["userId", "recordType", "docId", "status", "graphEntities"]) {
+  for (const field of ["userId", "recordType", "docId", "status", "graphEntities", "ingestionJobId"]) {
     if (!indexedFields.has(field)) {
       await qdrant.createPayloadIndex(COLLECTION, {
         field_name: field,

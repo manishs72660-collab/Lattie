@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { fetchEventSource } from "@microsoft/fetch-event-source";
-import { API } from "../api";
+import { API } from "../api.js";
 
 function storageKey(state) {
   let userId = state.auth.user?.id;
@@ -25,6 +25,22 @@ function writeChats(state, chats) {
   localStorage.setItem(storageKey(state), JSON.stringify(chats));
 }
 
+const emptyLive = { steps: [], text: "", route: null };
+const streamControllers = new Map();
+
+function persistConversation(state, chatId) {
+  const conversation = state.chat.conversations[chatId];
+  if (!conversation) return;
+  const chats = readChats(state).filter((item) => item._id !== chatId);
+  const chat = {
+    _id: chatId,
+    title: conversation.messages.find((message) => message.role === "user")?.content.slice(0, 60) || "New chat",
+    messages: conversation.messages,
+    updatedAt: new Date().toISOString(),
+  };
+  writeChats(state, [chat, ...chats].slice(0, 50));
+}
+
 export const fetchChats = createAsyncThunk("chat/list", async (_, { getState }) => readChats(getState()));
 export const openChat = createAsyncThunk("chat/open", async (id, { getState }) => {
   const chat = readChats(getState()).find((item) => item._id === id);
@@ -37,10 +53,21 @@ export const deleteChat = createAsyncThunk("chat/delete", async (id, { getState 
   return id;
 });
 
-export const sendMessage = createAsyncThunk("chat/send", async (question, { dispatch, getState }) => {
-  dispatch(userMessageAdded(question));
+export const cancelChatStream = createAsyncThunk("chat/cancel", async ({ chatId, requestId }, { dispatch }) => {
+  streamControllers.get(requestId)?.abort();
+  streamControllers.delete(requestId);
+  dispatch(streamFailed({ chatId, requestId, error: "Response cancelled" }));
+});
+
+export const sendMessage = createAsyncThunk("chat/send", async (question, { dispatch, getState, requestId, signal }) => {
   const chatId = getState().chat.activeId || crypto.randomUUID();
-  dispatch(chatStarted(chatId));
+  dispatch(chatStarted({ chatId }));
+  dispatch(userMessageAdded({ chatId, requestId, content: question }));
+  persistConversation(getState(), chatId);
+
+  const controller = new AbortController();
+  streamControllers.set(requestId, controller);
+  signal.addEventListener("abort", () => controller.abort());
   let receivedAnswer = false;
   class Fatal extends Error {}
 
@@ -49,6 +76,7 @@ export const sendMessage = createAsyncThunk("chat/send", async (question, { disp
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` },
       body: JSON.stringify({ question, chatId }),
+      signal: controller.signal,
       openWhenHidden: true,
       async onopen(res) {
         if (res.ok) return;
@@ -58,12 +86,12 @@ export const sendMessage = createAsyncThunk("chat/send", async (question, { disp
       onmessage(ev) {
         if (!ev.event) return;
         const data = ev.data ? JSON.parse(ev.data) : {};
-        if (ev.event === "step") dispatch(liveStep(data.text));
-        if (ev.event === "reset") dispatch(liveReset());
-        if (ev.event === "token") dispatch(liveToken(data.text));
+        if (ev.event === "step") dispatch(liveStep({ chatId, requestId, text: data.text }));
+        if (ev.event === "reset") dispatch(liveReset({ chatId, requestId }));
+        if (ev.event === "token") dispatch(liveToken({ chatId, requestId, text: data.text }));
         if (ev.event === "done") {
           receivedAnswer = true;
-          dispatch(streamDone(data));
+          dispatch(streamDone({ chatId, requestId, ...data }));
         }
         if (ev.event === "error") throw new Fatal(data.error);
       },
@@ -73,53 +101,94 @@ export const sendMessage = createAsyncThunk("chat/send", async (question, { disp
     });
 
     if (!receivedAnswer) throw new Fatal("The server closed the response without an answer");
-    const state = getState();
-    const active = state.chat;
-    if (!active.streaming && !active.error) {
-      const chats = readChats(state).filter((item) => item._id !== chatId);
-      const chat = {
-        _id: chatId,
-        title: active.messages.find((message) => message.role === "user")?.content.slice(0, 60) || question.slice(0, 60),
-        messages: active.messages,
-        updatedAt: new Date().toISOString(),
-      };
-      writeChats(state, [chat, ...chats].slice(0, 50));
-    }
   } catch (error) {
-    dispatch(streamFailed(error.message || "Connection lost"));
+    if (!controller.signal.aborted) {
+      dispatch(streamFailed({ chatId, requestId, error: error.message || "Connection lost" }));
+    }
+  } finally {
+    streamControllers.delete(requestId);
   }
+  persistConversation(getState(), chatId);
   dispatch(fetchChats());
 });
 
-const empty = { steps: [], text: "", route: null };
-
 const slice = createSlice({
   name: "chat",
-  initialState: { chats: [], activeId: null, messages: [], streaming: false, live: empty, error: null },
+  initialState: { chats: [], activeId: null, conversations: {} },
   reducers: {
-    newChat(s) { s.activeId = null; s.messages = []; s.live = empty; s.error = null; },
-    userMessageAdded(s, { payload }) { s.messages.push({ role: "user", content: payload }); s.streaming = true; s.live = { steps: [], text: "", route: null }; s.error = null; },
-    chatStarted(s, { payload }) { s.activeId = payload; },
-    liveStep(s, { payload }) { s.live.steps.push(payload); },
-    liveReset(s) { s.live.text = ""; },
-    liveToken(s, { payload }) { s.live.text += payload; },
-    streamDone(s, { payload }) {
-      s.messages.push({ role: "assistant", content: payload.content, route: payload.route, grounded: payload.grounded, sources: payload.sources, steps: payload.steps });
+    newChat(s) { s.activeId = null; },
+    chatStarted(s, { payload }) {
       s.activeId = payload.chatId;
-      s.streaming = false;
-      s.live = empty;
+      s.conversations[payload.chatId] ||= { messages: [], streaming: false, live: emptyLive, error: null, requestId: null };
     },
-    streamFailed(s, { payload }) { s.streaming = false; s.live = empty; s.error = payload; },
+    userMessageAdded(s, { payload }) {
+      const conversation = s.conversations[payload.chatId];
+      if (!conversation) return;
+      if (!conversation.messages.some((message) => message.role === "user" && message.requestId === payload.requestId)) {
+        conversation.messages.push({ role: "user", content: payload.content, requestId: payload.requestId });
+      }
+      conversation.streaming = true;
+      conversation.live = { steps: [], text: "", route: null };
+      conversation.error = null;
+      conversation.requestId = payload.requestId;
+    },
+    liveStep(s, { payload }) {
+      const conversation = s.conversations[payload.chatId];
+      if (conversation?.requestId === payload.requestId) conversation.live.steps.push(payload.text);
+    },
+    liveReset(s, { payload }) {
+      const conversation = s.conversations[payload.chatId];
+      if (conversation?.requestId === payload.requestId) conversation.live.text = "";
+    },
+    liveToken(s, { payload }) {
+      const conversation = s.conversations[payload.chatId];
+      if (conversation?.requestId === payload.requestId) conversation.live.text += payload.text;
+    },
+    streamDone(s, { payload }) {
+      const conversation = s.conversations[payload.chatId];
+      if (!conversation || conversation.requestId !== payload.requestId) return;
+      if (!conversation.messages.some((message) => message.role === "assistant" && message.requestId === payload.requestId)) {
+        conversation.messages.push({
+          role: "assistant",
+          content: payload.content,
+          route: payload.route,
+          grounded: payload.grounded,
+          sources: payload.sources,
+          steps: payload.steps,
+          requestId: payload.requestId,
+        });
+      }
+      conversation.streaming = false;
+      conversation.live = emptyLive;
+      conversation.error = null;
+    },
+    streamFailed(s, { payload }) {
+      const conversation = s.conversations[payload.chatId];
+      if (!conversation || conversation.requestId !== payload.requestId) return;
+      conversation.streaming = false;
+      conversation.live = emptyLive;
+      conversation.error = payload.error;
+    },
   },
   extraReducers: (b) => {
     b.addCase(fetchChats.fulfilled, (s, { payload }) => { s.chats = payload; });
-    b.addCase(openChat.fulfilled, (s, { payload }) => { s.activeId = payload._id; s.messages = payload.messages; s.live = empty; s.error = null; });
+    b.addCase(openChat.fulfilled, (s, { payload }) => {
+      s.activeId = payload._id;
+      s.conversations[payload._id] = {
+        messages: payload.messages,
+        streaming: false,
+        live: { ...emptyLive },
+        error: null,
+        requestId: null,
+      };
+    });
     b.addCase(deleteChat.fulfilled, (s, { payload }) => {
       s.chats = s.chats.filter((c) => c._id !== payload);
-      if (s.activeId === payload) { s.activeId = null; s.messages = []; }
+      delete s.conversations[payload];
+      if (s.activeId === payload) s.activeId = null;
     });
   },
 });
 
-export const { newChat, userMessageAdded, chatStarted, liveStep, liveReset, liveToken, streamDone, streamFailed } = slice.actions;
+export const { newChat, chatStarted, userMessageAdded, liveStep, liveReset, liveToken, streamDone, streamFailed } = slice.actions;
 export default slice.reducer;

@@ -1,15 +1,22 @@
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { randomUUID } from "crypto";
 import { qdrant, COLLECTION } from "../config/qdrant.js";
-import { updateDocument } from "../utils/documentStore.js";
+import { isIngestionJobActive, runWithIngestionLock, setIngestionLifecycleStatus, updateDocument } from "../utils/documentStore.js";
 import { extractPages } from "./extract.js";
 import { buildGraph } from "./graphBuilder.js";
 import { embedDocuments } from "../utils/embeddings.js";
 import { env } from "../config/env.js";
 
-export async function ingestDocument({ docId, userId, buffer, mimetype, filename }) {
-  const update = (changes) => updateDocument(userId, docId, changes);
+export async function ingestDocument({ docId, userId, jobId, buffer, mimetype, filename }) {
+  const update = async (changes) => {
+    if (!await isIngestionJobActive(userId, docId, jobId)) return false;
+    const guarded = await runWithIngestionLock(userId, docId, jobId, () =>
+      updateDocument(userId, docId, changes)
+    );
+    return guarded.ok;
+  };
   try {
+    if (!await isIngestionJobActive(userId, docId, jobId)) return;
     await update({ stage: "Reading file", progress: 5 });
     const pages = await extractPages(buffer, mimetype, filename);
     if (!pages.some((page) => page.trim())) throw new Error("No readable text found (scanned PDFs need OCR).");
@@ -45,11 +52,20 @@ export async function ingestDocument({ docId, userId, buffer, mimetype, filename
     const batchSize = 64;
     for (let i = 0; i < rows.length; i += batchSize) {
       const batch = rows.slice(i, i + batchSize);
+      if (!await isIngestionJobActive(userId, docId, jobId)) return;
       const vectors = await embedDocuments(batch.map((row) => row.text));
-      await qdrant.upsert(COLLECTION, {
-        points: batch.map((row, index) => ({ id: row.id, vector: vectors[index], payload: row.payload })),
-        wait: true,
+      if (!await isIngestionJobActive(userId, docId, jobId)) return;
+      const write = await runWithIngestionLock(userId, docId, jobId, async () => {
+        await qdrant.upsert(COLLECTION, {
+          points: batch.map((row, index) => ({
+            id: row.id,
+            vector: vectors[index],
+            payload: { ...row.payload, ingestionJobId: jobId },
+          })),
+          wait: true,
+        });
       });
+      if (!write.ok) return;
       await update({ progress: 25 + Math.round(((i + batch.length) / rows.length) * 35) });
     }
 
@@ -59,18 +75,33 @@ export async function ingestDocument({ docId, userId, buffer, mimetype, filename
     const graph = await buildGraph({
       chunks: sample,
       onProgress: (done, total) => update({ progress: 60 + Math.round((done / total) * 38) }),
+      onChunkGraph: (chunkId, payload) =>
+        runWithIngestionLock(userId, docId, jobId, () =>
+          qdrant.setPayload(COLLECTION, {
+            points: [chunkId],
+            payload: { ...payload, ingestionJobId: jobId },
+            wait: true,
+          })
+        ),
     });
 
-    await update({
+    const finalWrite = await runWithIngestionLock(userId, docId, jobId, async () => {
+      await updateDocument(userId, docId, {
       status: "ready",
       stage: "Ready",
       progress: 100,
       entityCount: graph.entityCount,
+      });
     });
+    if (finalWrite.ok) await setIngestionLifecycleStatus(userId, docId, jobId, "ready");
   } catch (error) {
+    if (!await isIngestionJobActive(userId, docId, jobId)) return;
     console.error("Ingestion failed:", error);
     try {
-      await update({ status: "failed", stage: "Failed", error: error.message?.slice(0, 300) || "Indexing failed" });
+      await runWithIngestionLock(userId, docId, jobId, async () => {
+        await updateDocument(userId, docId, { status: "failed", stage: "Failed", error: error.message?.slice(0, 300) || "Indexing failed" });
+      });
+      await setIngestionLifecycleStatus(userId, docId, jobId, "failed");
     } catch (updateError) {
       console.error("Could not save ingestion failure status:", updateError);
     }

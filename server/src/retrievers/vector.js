@@ -8,6 +8,7 @@ const toDoc = (point) => ({
     type: "vector",
     file: point.payload.docName,
     page: point.payload.page,
+    docId: point.payload.docId,
     chunkId: String(point.id),
     score: point.score,
   },

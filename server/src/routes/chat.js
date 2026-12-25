@@ -5,17 +5,23 @@ import { limit } from "../middleware/rateLimit.js";
 import { agent, initialState } from "../agent/workflow.js";
 import { asText } from "../utils/llm.js";
 import { env } from "../config/env.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { validate } from "../middleware/validate.js";
+import { z } from "zod";
 
 const router = Router();
 router.use(auth);
+const streamSchema = z.object({
+  question: z.string({ required_error: "Question is required" }).trim().min(1, "Type a question first").max(1000),
+  chatId: z.string().trim().min(1).max(128).optional(),
+});
 
 // Server-Sent Events: step / token / reset / meta / done / error
-router.post("/stream", limit("chat", env.RAG_RATE_LIMIT_MAX, Math.ceil(env.RAG_RATE_LIMIT_WINDOW_MS / 1000)), async (req, res) => {
-  const question = String(req.body?.question || "").trim().slice(0, 1000);
-  if (!question) return res.status(400).json({ error: "Type a question first" });
+router.post("/stream", limit("chat", env.RAG_RATE_LIMIT_MAX, Math.ceil(env.RAG_RATE_LIMIT_WINDOW_MS / 1000)), validate(streamSchema), asyncHandler(async (req, res) => {
+  const { question, chatId: suppliedChatId } = req.body;
 
   const userId = req.user.id;
-  const chatId = typeof req.body?.chatId === "string" ? req.body.chatId : randomUUID();
+  const chatId = suppliedChatId || randomUUID();
 
   res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
   res.flushHeaders();
@@ -69,6 +75,6 @@ router.post("/stream", limit("chat", env.RAG_RATE_LIMIT_MAX, Math.ceil(env.RAG_R
   } finally {
     res.end();
   }
-});
+}));
 
 export default router;

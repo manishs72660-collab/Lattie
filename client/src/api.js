@@ -1,4 +1,5 @@
-export const API = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
+const viteEnv = import.meta.env || {};
+export const API = (viteEnv.VITE_API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
 
 export async function api(path, { method = "GET", body, form } = {}) {
   const token = localStorage.getItem("token");

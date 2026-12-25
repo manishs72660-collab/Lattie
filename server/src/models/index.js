@@ -12,3 +12,19 @@ export const User = model(
     { timestamps: true }
   )
 );
+
+export const IngestionLifecycle = model(
+  "IngestionLifecycle",
+  new Schema(
+    {
+      docId: { type: String, required: true, index: true },
+      userId: { type: String, required: true, index: true },
+      jobId: { type: String, required: true, unique: true },
+      status: { type: String, enum: ["processing", "ready", "failed", "deleted"], default: "processing" },
+      deletedAt: { type: Date, default: null },
+      lockOwner: { type: String, default: null },
+      lockExpiresAt: { type: Date, default: null },
+    },
+    { timestamps: true }
+  )
+);

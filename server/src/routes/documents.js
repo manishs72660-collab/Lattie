@@ -7,9 +7,13 @@ import { ingestDocument } from "../ingestion/ingest.js";
 import { env } from "../config/env.js";
 import { createDocument, deleteDocumentData, getDocument, listDocuments } from "../utils/documentStore.js";
 import { deleteOriginal, uploadOriginal } from "../utils/cloudinary.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { validateParams } from "../middleware/validate.js";
+import { z } from "zod";
 
 const router = Router();
 router.use(auth);
+const docParams = z.object({ id: z.string().trim().min(1).max(128) });
 
 const ALLOWED = [".pdf", ".txt", ".md"];
 const upload = multer({
@@ -21,9 +25,9 @@ const upload = multer({
   },
 });
 
-router.get("/", async (req, res) => {
+router.get("/", asyncHandler(async (req, res) => {
   res.json({ documents: await listDocuments(req.user.id) });
-});
+}));
 
 router.post("/upload", limit("upload", 10, 3600), (req, res, next) => {
   upload.single("file")(req, res, (error) => {
@@ -34,24 +38,25 @@ router.post("/upload", limit("upload", 10, 3600), (req, res, next) => {
     }
     next();
   });
-}, async (req, res) => {
+}, asyncHandler(async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "Choose a file to upload" });
 
   const docId = randomUUID();
   let uploaded;
   try {
     uploaded = await uploadOriginal(req.file.buffer, docId);
-    const document = await createDocument({
+    const created = await createDocument({
       docId,
       userId: req.user.id,
       name: req.file.originalname,
       size: req.file.size,
       cloudinaryPublicId: uploaded.public_id,
     });
-    res.status(202).json({ document });
+    res.status(202).json({ document: created.document });
     void ingestDocument({
       docId,
       userId: req.user.id,
+      jobId: created.jobId,
       buffer: req.file.buffer,
       mimetype: req.file.mimetype,
       filename: req.file.originalname,
@@ -67,14 +72,13 @@ router.post("/upload", limit("upload", 10, 3600), (req, res, next) => {
     console.error("Document upload failed:", error);
     res.status(502).json({ error: "Could not store the uploaded document. Check Qdrant and Cloudinary configuration." });
   }
-});
+}));
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", validateParams(docParams), asyncHandler(async (req, res) => {
   const document = await getDocument(req.user.id, req.params.id);
-  if (!document) return res.status(404).json({ error: "Document not found" });
   await deleteDocumentData(req.user.id, req.params.id);
-  await deleteOriginal(document.cloudinaryPublicId);
+  if (document?.cloudinaryPublicId) await deleteOriginal(document.cloudinaryPublicId);
   res.json({ ok: true });
-});
+}));
 
 export default router;
