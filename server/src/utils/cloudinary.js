@@ -22,6 +22,13 @@ export function uploadOriginal(buffer, publicId) {
   });
 }
 
+export async function downloadOriginal(publicId) {
+  const url = cloudinary.url(publicId, { resource_type: "raw", secure: true, sign_url: true });
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Cloudinary download failed: ${res.status}`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
 export async function deleteOriginal(publicId) {
   if (!publicId) return;
   const result = await cloudinary.uploader.destroy(publicId, { resource_type: "raw" });

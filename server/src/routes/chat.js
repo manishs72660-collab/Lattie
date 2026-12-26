@@ -62,6 +62,8 @@ router.post("/stream", limit("chat", env.RAG_RATE_LIMIT_MAX, Math.ceil(env.RAG_R
         page: d.metadata.page,
         type: d.metadata.type,
         url: d.metadata.url,
+        docId: d.metadata.docId,
+        snippet: d.metadata.docId ? d.pageContent.slice(0, 800) : undefined,
       }));
       const answer = {
         role: "assistant",

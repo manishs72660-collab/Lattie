@@ -1,5 +1,6 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { linkCitations } from "../citations";
 
 const components = {
   a({ href = "", children, ...props }) {
@@ -44,11 +45,21 @@ const components = {
   },
 };
 
-export default function AnswerMarkdown({ children }) {
+export default function AnswerMarkdown({ children, sources = [], onCite }) {
+  const withCitations = {
+    ...components,
+    a(props) {
+      const n = props.href?.startsWith("#cite-") ? Number(props.href.slice(6)) : null;
+      const source = n && sources.find((s) => s.n === n);
+      if (!source || (!source.url && !source.docId)) return n ? <span>{props.children}</span> : components.a(props);
+      if (source.url) return <a href={source.url} target="_blank" rel="noreferrer">{props.children}</a>;
+      return <button type="button" onClick={() => onCite?.(source)} className="cursor-pointer font-semibold text-vector hover:underline">{props.children}</button>;
+    },
+  };
   return (
     <div className="prose-answer">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
-        {children || ""}
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={withCitations}>
+        {linkCitations(children || "", sources)}
       </ReactMarkdown>
     </div>
   );

@@ -42,6 +42,7 @@ export default function Layout() {
           <NavLink to="/app" end className={link}><span className="mr-2">✳</span>Ask anything</NavLink>
           <NavLink to="/app/documents" className={link}><span className="mr-2">▤</span>Documents</NavLink>
           <NavLink to="/app/graph" className={link}><span className="mr-2">⌘</span>Knowledge graph</NavLink>
+          <NavLink to="/app/eval" className={link}><span className="mr-2">◔</span>Evaluation</NavLink>
         </nav>
 
         <div className="mt-6 flex items-center justify-between">

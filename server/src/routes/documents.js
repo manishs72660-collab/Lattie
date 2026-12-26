@@ -6,7 +6,7 @@ import { limit } from "../middleware/rateLimit.js";
 import { ingestDocument } from "../ingestion/ingest.js";
 import { env } from "../config/env.js";
 import { createDocument, deleteDocumentData, getDocument, listDocuments } from "../utils/documentStore.js";
-import { deleteOriginal, uploadOriginal } from "../utils/cloudinary.js";
+import { deleteOriginal, downloadOriginal, uploadOriginal } from "../utils/cloudinary.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { validateParams } from "../middleware/validate.js";
 import { z } from "zod";
@@ -72,6 +72,21 @@ router.post("/upload", limit("upload", 10, 3600), (req, res, next) => {
     console.error("Document upload failed:", error);
     res.status(502).json({ error: "Could not store the uploaded document. Check Qdrant and Cloudinary configuration." });
   }
+}));
+
+// The original file, only for its owner (used by the citation viewer).
+router.get("/:id/file", validateParams(docParams), asyncHandler(async (req, res) => {
+  const document = await getDocument(req.user.id, req.params.id);
+  if (!document?.cloudinaryPublicId) return res.status(404).json({ error: "This document no longer exists" });
+  let file;
+  try {
+    file = await downloadOriginal(document.cloudinaryPublicId);
+  } catch (error) {
+    console.error(error.message);
+    return res.status(502).json({ error: "Could not fetch the original file from Cloudinary" });
+  }
+  const isPdf = document.name.toLowerCase().endsWith(".pdf");
+  res.set("Content-Type", isPdf ? "application/pdf" : "text/plain; charset=utf-8").send(file);
 }));
 
 router.delete("/:id", validateParams(docParams), asyncHandler(async (req, res) => {

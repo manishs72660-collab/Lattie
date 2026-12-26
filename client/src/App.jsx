@@ -9,6 +9,7 @@ import Chat from "./pages/Chat";
 import Documents from "./pages/Documents";
 import GraphPage from "./pages/GraphPage";
 import Landing from "./pages/Landing";
+import EvalPage from "./pages/EvalPage";
 
 export default function App() {
   const dispatch = useDispatch();
@@ -27,6 +28,7 @@ export default function App() {
         <Route index element={<Chat />} />
         <Route path="documents" element={<Documents />} />
         <Route path="graph" element={<GraphPage />} />
+        <Route path="eval" element={<EvalPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

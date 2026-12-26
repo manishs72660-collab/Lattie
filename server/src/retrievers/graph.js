@@ -61,7 +61,7 @@ export async function graphSearch(userId, question) {
     const payload = point.payload;
     docs.push({
       pageContent: payload.text,
-      metadata: { type: "graph", file: payload.docName, page: payload.page, chunkId: String(point.id) },
+      metadata: { type: "graph", file: payload.docName, page: payload.page, docId: payload.docId, chunkId: String(point.id) },
     });
   }
   return docs;

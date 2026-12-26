@@ -11,6 +11,7 @@ import authRoutes from "./routes/auth.js";
 import docRoutes from "./routes/documents.js";
 import chatRoutes from "./routes/chat.js";
 import graphRoutes from "./routes/graph.js";
+import evalRoutes from "./routes/eval.js";
 
 assertEnv();
 const app = express();
@@ -34,6 +35,7 @@ app.use("/api/documents", docRoutes);
 app.use("/api/chats", chatRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/graph", graphRoutes);
+app.use("/api/eval", evalRoutes);
 
 app.use((_req, res) => res.status(404).json({ error: "Not found" }));
 app.use((err, _req, res, _next) => {
