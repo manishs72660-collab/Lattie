@@ -1,6 +1,7 @@
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { randomUUID } from "crypto";
-import { qdrant, COLLECTION } from "../config/qdrant.js";
+import { qdrant, COLLECTION, SPARSE_VECTOR } from "../config/qdrant.js";
+import { documentSparseVector } from "../utils/sparse.js";
 import { isIngestionJobActive, runWithIngestionLock, setIngestionLifecycleStatus, updateDocument } from "../utils/documentStore.js";
 import { extractPages } from "./extract.js";
 import { buildGraph } from "./graphBuilder.js";
@@ -59,7 +60,8 @@ export async function ingestDocument({ docId, userId, jobId, buffer, mimetype, f
         await qdrant.upsert(COLLECTION, {
           points: batch.map((row, index) => ({
             id: row.id,
-            vector: vectors[index],
+            // "" is the default (dense) vector
+            vector: { "": vectors[index], [SPARSE_VECTOR]: documentSparseVector(row.text) },
             payload: { ...row.payload, ingestionJobId: jobId },
           })),
           wait: true,

@@ -30,7 +30,7 @@ async function judge(question, expected, answer) {
 
 async function runBaseline(userId, question) {
   const started = performance.now();
-  const documents = await vectorSearch(userId, question, env.RAG_TOP_K);
+  const documents = await vectorSearch(userId, question, env.RAG_TOP_K, { hybrid: false });
   const context = documents.length ? formatContext(documents) : "(no relevant context was found)";
   const result = await makeLLM({ temperature: 0.2 }).invoke([
     ["system", "Answer using ONLY the numbered context. If the context is insufficient, say that the documents do not contain enough information. Cite sources inline where available."],
