@@ -1,8 +1,9 @@
 import { StateGraph, START, END } from "@langchain/langgraph";
 import { AgentState } from "./state.js";
-import { router, retrieveVector, retrieveGraph, retrieveWeb, gradeDocs, rewrite, generate, checkAnswer, afterGrade, afterCheck } from "./nodes.js";
+import { condense, router, retrieveVector, retrieveGraph, retrieveWeb, gradeDocs, rewrite, generate, checkAnswer, afterGrade, afterCheck } from "./nodes.js";
 
 const workflow = new StateGraph(AgentState)
+  .addNode("condense", condense)
   .addNode("router", router)
   .addNode("retrieveVector", retrieveVector)
   .addNode("retrieveGraph", retrieveGraph)
@@ -12,7 +13,8 @@ const workflow = new StateGraph(AgentState)
   .addNode("generate", generate)
   .addNode("checkAnswer", checkAnswer)
 
-  .addEdge(START, "router")
+  .addEdge(START, "condense")
+  .addEdge("condense", "router")
   .addConditionalEdges("router", (s) => s.route, {
     vector: "retrieveVector",
     graph: "retrieveGraph",
@@ -28,7 +30,7 @@ const workflow = new StateGraph(AgentState)
 
 export const agent = workflow.compile();
 
-export const initialState = (userId, question) => ({ userId, question, query: question });
+export const initialState = (userId, question, history = []) => ({ userId, question, query: question, history });
 export const runAgent = (userId, question) => agent.invoke(initialState(userId, question), { recursionLimit: 25 });
 
 // Mermaid diagram for the README: node -e "import('./src/agent/workflow.js').then(m=>m.agent.getGraphAsync()).then(g=>console.log(g.drawMermaid()))"

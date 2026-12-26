@@ -14,11 +14,15 @@ router.use(auth);
 const streamSchema = z.object({
   question: z.string({ required_error: "Question is required" }).trim().min(1, "Type a question first").max(1000),
   chatId: z.string().trim().min(1).max(128).optional(),
+  history: z.array(z.object({
+    role: z.enum(["user", "assistant"]),
+    content: z.string().max(2000),
+  })).max(6).default([]),
 });
 
 // Server-Sent Events: step / token / reset / meta / done / error
 router.post("/stream", limit("chat", env.RAG_RATE_LIMIT_MAX, Math.ceil(env.RAG_RATE_LIMIT_WINDOW_MS / 1000)), validate(streamSchema), asyncHandler(async (req, res) => {
-  const { question, chatId: suppliedChatId } = req.body;
+  const { question, chatId: suppliedChatId, history } = req.body;
 
   const userId = req.user.id;
   const chatId = suppliedChatId || randomUUID();
@@ -34,7 +38,7 @@ router.post("/stream", limit("chat", env.RAG_RATE_LIMIT_MAX, Math.ceil(env.RAG_R
 
   try {
     let final = null;
-    const events = agent.streamEvents(initialState(userId, question), { version: "v2", runName: "agent", recursionLimit: 25 });
+    const events = agent.streamEvents(initialState(userId, question, history), { version: "v2", runName: "agent", recursionLimit: 25 });
 
     for await (const ev of events) {
       if (closed) break;

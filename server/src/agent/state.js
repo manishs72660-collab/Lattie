@@ -4,6 +4,7 @@ const last = (d) => ({ reducer: (_, y) => y, default: () => d });
 
 export const AgentState = Annotation.Root({
   userId: Annotation(last("")),
+  history: Annotation(last([])), // earlier turns of this chat
   question: Annotation(last("")), // what the user asked (used for the final answer)
   query: Annotation(last("")), // current retrieval query (changes when rewritten)
   route: Annotation(last("vector")), // vector | graph | web

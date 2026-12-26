@@ -15,6 +15,25 @@ export function formatContext(docs) {
     .join("\n\n");
 }
 
+/* 0. CONDENSE: turn a follow-up into a standalone question */
+export async function condense(state) {
+  const unchanged = { query: state.query };
+  if (!state.history.length) return unchanged;
+
+  const transcript = state.history.map((m) => `${m.role}: ${m.content}`).join("\n");
+  try {
+    const res = await makeLLM().invoke(
+      `Rewrite the follow-up question so it makes sense without the conversation. Replace words like "he", "it", "that company" (or "uska", "wo") with the names they refer to. Keep the user's language. If it is already standalone, return it unchanged. Do not answer it. Return only the question.\n\nConversation:\n${transcript}\n\nFollow-up question: ${state.question}`
+    );
+    const standalone = asText(res.content).trim();
+    if (!standalone || standalone === state.question) return unchanged;
+    return { question: standalone, query: standalone, steps: [`Understood the follow-up as: "${standalone}"`] };
+  } catch (e) {
+    console.warn("Condense failed, using the original question:", e.message);
+    return unchanged;
+  }
+}
+
 /* 1. ROUTER */
 const routeSchema = z.object({
   datasource: z.enum(["vector", "graph", "web"]),
