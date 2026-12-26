@@ -62,6 +62,11 @@ export const cancelChatStream = createAsyncThunk("chat/cancel", async ({ chatId,
 export const sendMessage = createAsyncThunk("chat/send", async (question, { dispatch, getState, requestId, signal }) => {
   const chatId = getState().chat.activeId || crypto.randomUUID();
   dispatch(chatStarted({ chatId }));
+  // Take the history BEFORE adding the new question, so it is not sent twice.
+  const history = getState().chat.conversations[chatId].messages
+    .slice(-6)
+    .map(({ role, content }) => ({ role, content: String(content || "").slice(0, 1500) }))
+    .filter((message) => message.content.trim());
   dispatch(userMessageAdded({ chatId, requestId, content: question }));
   persistConversation(getState(), chatId);
 
@@ -75,7 +80,7 @@ export const sendMessage = createAsyncThunk("chat/send", async (question, { disp
     await fetchEventSource(`${API}/chat/stream`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` },
-      body: JSON.stringify({ question, chatId }),
+      body: JSON.stringify({ question, chatId, history }),
       signal: controller.signal,
       openWhenHidden: true,
       async onopen(res) {
@@ -174,6 +179,8 @@ const slice = createSlice({
     b.addCase(fetchChats.fulfilled, (s, { payload }) => { s.chats = payload; });
     b.addCase(openChat.fulfilled, (s, { payload }) => {
       s.activeId = payload._id;
+      // An answer is still streaming into this chat: do not overwrite it.
+      if (s.conversations[payload._id]?.streaming) return;
       s.conversations[payload._id] = {
         messages: payload.messages,
         streaming: false,
