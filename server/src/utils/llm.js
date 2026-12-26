@@ -16,7 +16,7 @@ export const makeLLM = (opts = {}) =>
 // For structured output (JSON schema) — gpt-oss-120b supports strict json_schema on Groq
 export const makeStructuredLLM = (opts = {}) =>
   new ChatOpenAI({
-    model: "openai/gpt-oss-120b",
+    model: env.GROQ_STRUCTURED_MODEL,
     apiKey: env.GROQ_API_KEY,
     temperature: 0,
     configuration: { baseURL: "https://api.groq.com/openai/v1" },

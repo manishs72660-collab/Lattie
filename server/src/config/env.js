@@ -27,6 +27,7 @@ GEMINI_EMBEDDING_DIM: num(process.env.GEMINI_EMBEDDING_DIM, 3072),
 GEMINI_CHAT_MODEL: process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash",
 GROQ_API_KEY: process.env.GROQ_API_KEY,
 GROQ_CHAT_MODEL: process.env.GROQ_CHAT_MODEL || "openai/gpt-oss-20b",
+GROQ_STRUCTURED_MODEL: process.env.GROQ_STRUCTURED_MODEL || "openai/gpt-oss-120b",
 
   TAVILY_API_KEY: process.env.TAVILY_API_KEY,
 
