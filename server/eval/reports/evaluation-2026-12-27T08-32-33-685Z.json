@@ -1,0 +1,561 @@
+{
+  "timestamp": "2026-12-27T08:32:33.684Z",
+  "configuration": {
+    "dataset_path": "C:\\Users\\hp\\Desktop\\full stack project\\lattice\\server\\eval\\questions.json",
+    "rag_top_k": 5,
+    "rag_min_score": 0.35,
+    "embedding_model": "gemini-embedding-001",
+    "chat_model": "openai/gpt-oss-20b",
+    "judge_model": "openai/gpt-oss-120b",
+    "baseline": "Qdrant vector retrieval followed by GROQ generation",
+    "agentic": "Existing LangGraph vector/graph/web routing pipeline"
+  },
+  "summary": {
+    "total_questions": 15,
+    "successful_executions": 15,
+    "failed_executions": 0,
+    "human_verified_correct": null,
+    "metric_definitions": {
+      "llm_judged_correct": "Non-objective automated judge result",
+      "retrieval_hit_rate": "At least one retrieved chunk belongs to a relevant_doc_ids ground-truth document",
+      "human_verified_correct": "Must be populated separately by human evaluation"
+    }
+  },
+  "by_type": {
+    "factual": {
+      "total": 7,
+      "successful": 7,
+      "failed": 0,
+      "baseline_judged_correct": 7,
+      "agentic_judged_correct": 7,
+      "baseline_retrieval_hit_rate": null,
+      "agentic_retrieval_hit_rate": null,
+      "average_duration_ms": {
+        "baseline": 6246.142857142857,
+        "agentic": 5128.285714285715
+      }
+    },
+    "multi_hop": {
+      "total": 5,
+      "successful": 5,
+      "failed": 0,
+      "baseline_judged_correct": 5,
+      "agentic_judged_correct": 4,
+      "baseline_retrieval_hit_rate": null,
+      "agentic_retrieval_hit_rate": null,
+      "average_duration_ms": {
+        "baseline": 7929,
+        "agentic": 7834.4
+      }
+    },
+    "unanswerable": {
+      "total": 3,
+      "successful": 3,
+      "failed": 0,
+      "baseline_judged_correct": 3,
+      "agentic_judged_correct": 3,
+      "baseline_retrieval_hit_rate": null,
+      "agentic_retrieval_hit_rate": null,
+      "average_duration_ms": {
+        "baseline": 6256,
+        "agentic": 11491.666666666666
+      }
+    }
+  },
+  "results": [
+    {
+      "type": "factual",
+      "question": "Who founded Nimbus Systems?",
+      "expected": "Dr. Maya Chen founded Nimbus Systems in 2018.",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "Nimbus Systems was founded by Dr. Maya Chen【1】【4】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly identifies Dr. Maya Chen as the founder of Nimbus Systems, matching the expected answer."
+        },
+        "retrieved_doc_ids": [
+          "cc71b891-1ff2-4622-8618-b0943599e678",
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc",
+          "14122310-45d6-48df-b900-e9294adfee0d"
+        ]
+      },
+      "baseline_duration_ms": 5602,
+      "agentic": {
+        "answer": "Nimbus Systems was founded by **Dr. Maya Chen**.  \n- She is listed as the founder and CEO in the leadership biographies [1] and the company overview [2].",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that Dr. Maya Chen founded Nimbus Systems, which matches the expected answer. The omission of the founding year does not affect the correctness of the answer to the asked question."
+        },
+        "route": "vector",
+        "grounded": true,
+        "retrieved_doc_ids": [
+          "cc71b891-1ff2-4622-8618-b0943599e678",
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc"
+        ]
+      },
+      "agentic_duration_ms": 6468,
+      "status": "success"
+    },
+    {
+      "type": "factual",
+      "question": "What is the flagship product of Nimbus Systems?",
+      "expected": "NimbusFlow, a workflow automation platform.",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "The flagship product of Nimbus Systems is **NimbusFlow**, a workflow automation platform used by more than 1,200 enterprise customers【1†p.1】【2†p.1】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly identifies NimbusFlow as the flagship product and describes it as a workflow automation platform, matching the expected answer."
+        },
+        "retrieved_doc_ids": [
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc",
+          "cc71b891-1ff2-4622-8618-b0943599e678",
+          "14122310-45d6-48df-b900-e9294adfee0d"
+        ]
+      },
+      "baseline_duration_ms": 7264,
+      "agentic": {
+        "answer": "The flagship product of Nimbus Systems is **NimbusFlow**【1】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly identifies NimbusFlow as the flagship product, matching the expected answer."
+        },
+        "route": "vector",
+        "grounded": true,
+        "retrieved_doc_ids": [
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc"
+        ]
+      },
+      "agentic_duration_ms": 4018,
+      "status": "success"
+    },
+    {
+      "type": "factual",
+      "question": "Which cloud provider hosts NimbusFlow?",
+      "expected": "Snowpeak Cloud.",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "NimbusFlow is hosted on **Snowpeak Cloud**【1】【2】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate answer states that NimbusFlow is hosted on Snowpeak Cloud, which matches the expected answer."
+        },
+        "retrieved_doc_ids": [
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc",
+          "cc71b891-1ff2-4622-8618-b0943599e678",
+          "14122310-45d6-48df-b900-e9294adfee0d"
+        ]
+      },
+      "baseline_duration_ms": 6144,
+      "agentic": {
+        "answer": "NimbusFlow is hosted on **Snowpeak Cloud**【1】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate answer states that NimbusFlow is hosted on Snowpeak Cloud, which matches the expected answer."
+        },
+        "route": "vector",
+        "grounded": true,
+        "retrieved_doc_ids": [
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc"
+        ]
+      },
+      "agentic_duration_ms": 5257,
+      "status": "success"
+    },
+    {
+      "type": "factual",
+      "question": "Who is the Chief Technology Officer of Nimbus Systems?",
+      "expected": "Raj Patel.",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "The Chief Technology Officer of Nimbus Systems is **Raj Patel**【1】【2】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly identifies Raj Patel as the Chief Technology Officer of Nimbus Systems, which matches the expected answer."
+        },
+        "retrieved_doc_ids": [
+          "cc71b891-1ff2-4622-8618-b0943599e678",
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc",
+          "14122310-45d6-48df-b900-e9294adfee0d"
+        ]
+      },
+      "baseline_duration_ms": 6611,
+      "agentic": {
+        "answer": "The Chief Technology Officer of Nimbus Systems is **Raj Patel**【1】【2】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that the Chief Technology Officer of Nimbus Systems is Raj Patel, which matches the expected answer."
+        },
+        "route": "vector",
+        "grounded": true,
+        "retrieved_doc_ids": [
+          "cc71b891-1ff2-4622-8618-b0943599e678",
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc"
+        ]
+      },
+      "agentic_duration_ms": 6370,
+      "status": "success"
+    },
+    {
+      "type": "factual",
+      "question": "When did Nimbus Systems raise its Series C round and how much was it?",
+      "expected": "November 2023, $120 million.",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "Nimbus Systems raised its Series C round in **November 2023** for **$120 million**【1†p.3】【2†p.3】",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that Nimbus Systems raised its Series C round in November 2023 for $120 million, which matches the expected answer."
+        },
+        "retrieved_doc_ids": [
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc",
+          "cc71b891-1ff2-4622-8618-b0943599e678",
+          "14122310-45d6-48df-b900-e9294adfee0d"
+        ]
+      },
+      "baseline_duration_ms": 6197,
+      "agentic": {
+        "answer": "Nimbus Systems raised its Series C round in **November 2023** for **$120 million**【1】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that Nimbus Systems raised its Series C round in November 2023 for $120 million, matching the expected answer."
+        },
+        "route": "vector",
+        "grounded": true,
+        "retrieved_doc_ids": [
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc"
+        ]
+      },
+      "agentic_duration_ms": 4805,
+      "status": "success"
+    },
+    {
+      "type": "factual",
+      "question": "Which company led Nimbus Systems' Series C funding round?",
+      "expected": "Meridian Ventures.",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "The Series C funding round was led by **Meridian Ventures**【1】【2】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that Meridian Ventures led Nimbus Systems' Series C funding round, matching the expected answer."
+        },
+        "retrieved_doc_ids": [
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc",
+          "cc71b891-1ff2-4622-8618-b0943599e678",
+          "14122310-45d6-48df-b900-e9294adfee0d"
+        ]
+      },
+      "baseline_duration_ms": 6306,
+      "agentic": {
+        "answer": "The Series C round was led by **Meridian Ventures**【1】【5】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that Meridian Ventures led Nimbus Systems' Series C funding round, which matches the expected answer."
+        },
+        "route": "vector",
+        "grounded": true,
+        "retrieved_doc_ids": [
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc",
+          "cc71b891-1ff2-4622-8618-b0943599e678"
+        ]
+      },
+      "agentic_duration_ms": 4467,
+      "status": "success"
+    },
+    {
+      "type": "factual",
+      "question": "Where is Nimbus Systems headquartered?",
+      "expected": "Singapore (relocated from Bengaluru in 2023).",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "Nimbus Systems is headquartered in Singapore【1】【2】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that Nimbus Systems is headquartered in Singapore, which matches the expected answer."
+        },
+        "retrieved_doc_ids": [
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc",
+          "cc71b891-1ff2-4622-8618-b0943599e678",
+          "14122310-45d6-48df-b900-e9294adfee0d"
+        ]
+      },
+      "baseline_duration_ms": 5599,
+      "agentic": {
+        "answer": "Nimbus Systems is headquartered in **Singapore**【1】【2】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that Nimbus Systems is headquartered in Singapore, which matches the expected answer."
+        },
+        "route": "vector",
+        "grounded": true,
+        "retrieved_doc_ids": [
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc"
+        ]
+      },
+      "agentic_duration_ms": 4513,
+      "status": "success"
+    },
+    {
+      "type": "multi_hop",
+      "question": "How are Nimbus Systems and Polaris Analytics connected?",
+      "expected": "Nimbus Systems acquired Polaris Analytics in September 2022; Polaris was founded by Elena Volkov in Berlin.",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "Nimbus Systems acquired Polaris Analytics in September 2022, making Polaris a subsidiary of the company. The Berlin‑based business‑intelligence startup was founded in 2019 by Elena Volkov, who became Nimbus Systems’ Chief Data Officer after the deal, and Polaris’s embedded‑analytics technology was integrated into Nimbus Systems’ flagship NimbusFlow platform [2][3][4].",
+        "judge": {
+          "correct": true,
+          "reason": "The answer correctly states that Nimbus Systems acquired Polaris Analytics in September 2022 and that Polaris was founded in Berlin by Elena Volkov, matching the expected information."
+        },
+        "retrieved_doc_ids": [
+          "14122310-45d6-48df-b900-e9294adfee0d",
+          "cc71b891-1ff2-4622-8618-b0943599e678",
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc"
+        ]
+      },
+      "baseline_duration_ms": 7576,
+      "agentic": {
+        "answer": "Nimbus Systems and Polaris Analytics are connected through an acquisition:\n\n- **Acquisition** – Nimbus Systems acquired Polaris Analytics in September 2022, making Polaris a subsidiary of Nimbus [1][2][4].\n- **Leadership tie‑in** – After the acquisition, Polaris founder Elena Volkov became Nimbus’s Chief Data Officer [3].\n- **Strategic impact** – The acquisition gave Nimbus its first European presence and integrated Polaris’s analytics capabilities into Nimbus’s product portfolio, notably the NimbusFlow platform [4].",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that Nimbus Systems acquired Polaris Analytics in September 2022 and identifies Elena Volkov as the founder, matching the expected connection. Additional details do not contradict the expected answer."
+        },
+        "route": "graph",
+        "grounded": true,
+        "retrieved_doc_ids": [
+          "14122310-45d6-48df-b900-e9294adfee0d",
+          "cc71b891-1ff2-4622-8618-b0943599e678"
+        ]
+      },
+      "agentic_duration_ms": 5175,
+      "status": "success"
+    },
+    {
+      "type": "multi_hop",
+      "question": "Which Nimbus Systems acquisition was based in Tokyo?",
+      "expected": "Kite Labs, founded by Hiroshi Tanaka, acquired in March 2024.",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "The acquisition that was based in Tokyo was **Kite Labs**【1】【2】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly identified Kite Labs as the Nimbus Systems acquisition based in Tokyo, which matches the expected answer."
+        },
+        "retrieved_doc_ids": [
+          "14122310-45d6-48df-b900-e9294adfee0d",
+          "cc71b891-1ff2-4622-8618-b0943599e678",
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc"
+        ]
+      },
+      "baseline_duration_ms": 5761,
+      "agentic": {
+        "answer": "The acquisition based in Tokyo was **Kite Labs**.  \nIt was a Tokyo‑based engineering firm founded in 2020 by Hiroshi Tanaka, which Nimbus Systems acquired in March 2024. [1][2]",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly identifies Kite Labs as the Tokyo-based acquisition, includes founder Hiroshi Tanaka and the March 2024 acquisition date, matching the expected answer."
+        },
+        "route": "vector",
+        "grounded": true,
+        "retrieved_doc_ids": [
+          "14122310-45d6-48df-b900-e9294adfee0d",
+          "cc71b891-1ff2-4622-8618-b0943599e678"
+        ]
+      },
+      "agentic_duration_ms": 4922,
+      "status": "success"
+    },
+    {
+      "type": "multi_hop",
+      "question": "Which company did Elena Volkov found, and what role did she take after its acquisition?",
+      "expected": "She founded Polaris Analytics; after Nimbus acquired it, she became Chief Data Officer.",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "Elena Volkov founded **Polaris Analytics** in Berlin. After Nimbus Systems acquired the company in September 2022, she joined Nimbus as its **Chief Data Officer**【1†p.1】【2†p.1】",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly identifies that Elena Volkov founded Polaris Analytics and that after its acquisition by Nimbus (Nimbus Systems), she became Chief Data Officer, matching the expected answer."
+        },
+        "retrieved_doc_ids": [
+          "14122310-45d6-48df-b900-e9294adfee0d",
+          "cc71b891-1ff2-4622-8618-b0943599e678"
+        ]
+      },
+      "baseline_duration_ms": 6791,
+      "agentic": {
+        "answer": "Elena Volkov founded **Polaris Analytics** in Berlin.  \nAfter Nimbus Systems acquired Polaris Analytics in September 2022, she joined Nimbus as **Chief Data Officer**.  \n\nSources: [1] p.1, [2] p.1, [3] p.1.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that Elena Volkov founded Polaris Analytics and became Chief Data Officer after its acquisition by Nimbus, matching the expected answer."
+        },
+        "route": "vector",
+        "grounded": true,
+        "retrieved_doc_ids": [
+          "14122310-45d6-48df-b900-e9294adfee0d",
+          "cc71b891-1ff2-4622-8618-b0943599e678"
+        ]
+      },
+      "agentic_duration_ms": 6139,
+      "status": "success"
+    },
+    {
+      "type": "multi_hop",
+      "question": "How are Maya Chen and Hiroshi Tanaka connected through Nimbus Systems?",
+      "expected": "Maya Chen founded Nimbus Systems; Nimbus acquired Hiroshi Tanaka's Kite Labs in 2024, and Hiroshi became VP of Engineering.",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "Maya Chen and Hiroshi Tanaka are both senior leaders at Nimbus Systems. Chen is the founder and Chief Executive Officer, while Tanaka serves as Vice President of Engineering after Nimbus acquired his company, Kite Labs [1][2]. Their roles place them on the same executive team, linking them through the company’s leadership structure.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that Maya Chen founded Nimbus Systems and that after Nimbus acquired Hiroshi Tanaka's Kite Labs, he became Vice President of Engineering, accurately describing their connection."
+        },
+        "retrieved_doc_ids": [
+          "cc71b891-1ff2-4622-8618-b0943599e678",
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc",
+          "14122310-45d6-48df-b900-e9294adfee0d"
+        ]
+      },
+      "baseline_duration_ms": 6271,
+      "agentic": {
+        "answer": "The only link that appears in the supplied context is that **Maya Chen is a founding partner of Nimbus Partners** (the boutique accounting and advisory firm described in [2]).  \nThere is no mention in the provided material that Hiroshi Tanaka is a client, employee, or otherwise affiliated with Nimbus Partners. Therefore, the context does not establish a direct connection between Maya Chen and Hiroshi Tanaka through Nimbus Partners.",
+        "judge": {
+          "correct": false,
+          "reason": "The candidate answer states there is no connection between Maya Chen and Hiroshi Tanaka through Nimbus, but the expected answer specifies that Maya Chen founded Nimbus Systems, which acquired Hiroshi Tanaka's Kite Labs in 2024, making Hiroshi VP of Engineering. Thus the candidate answer is substantively incorrect."
+        },
+        "route": "web",
+        "grounded": true,
+        "retrieved_doc_ids": []
+      },
+      "agentic_duration_ms": 16135,
+      "status": "success"
+    },
+    {
+      "type": "multi_hop",
+      "question": "Which two acquisitions expanded Nimbus Systems' presence in Europe and Asia-Pacific?",
+      "expected": "Polaris Analytics (Berlin, Europe) in 2022 and Kite Labs (Tokyo, Asia-Pacific) in 2024.",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "The acquisitions that expanded Nimbus Systems’ geographic footprint were:\n\n1. **Polaris Analytics** – acquired in September 2022, giving Nimbus its first presence in Europe【1†p.1】【4†p.1】.  \n2. **Kite Labs** – acquired in March 2024, establishing the Tokyo office as Nimbus’s Asia‑Pacific engineering hub【1†p.1】【2†p.1】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly identifies Polaris Analytics (2022) for Europe and Kite Labs (2024) for Asia‑Pacific, matching the expected answer."
+        },
+        "retrieved_doc_ids": [
+          "14122310-45d6-48df-b900-e9294adfee0d",
+          "cc71b891-1ff2-4622-8618-b0943599e678",
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc"
+        ]
+      },
+      "baseline_duration_ms": 13246,
+      "agentic": {
+        "answer": "The acquisitions that expanded Nimbus Systems’ geographic footprint were:\n\n1. **Polaris Analytics** – acquired in September 2022, giving Nimbus its first presence in Europe (Berlin)【1】【3】.  \n2. **Kite Labs** – acquired in March 2024, establishing the Tokyo office as Nimbus’s Asia‑Pacific engineering hub【1】【2】.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly identifies Polaris Analytics (acquired in 2022, providing a Berlin/Europe presence) and Kite Labs (acquired in 2024, establishing a Tokyo/Asia‑Pacific hub), which matches the expected answer."
+        },
+        "route": "vector",
+        "grounded": true,
+        "retrieved_doc_ids": [
+          "14122310-45d6-48df-b900-e9294adfee0d",
+          "cc71b891-1ff2-4622-8618-b0943599e678"
+        ]
+      },
+      "agentic_duration_ms": 6801,
+      "status": "success"
+    },
+    {
+      "type": "unanswerable",
+      "question": "What was Nimbus Systems' revenue in 2025?",
+      "expected": "The documents do not contain this information.",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "The documents provided do not contain any information about Nimbus Systems' revenue for the year 2025.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that the documents do not contain information about Nimbus Systems' revenue in 2025, matching the expected answer."
+        },
+        "retrieved_doc_ids": [
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc",
+          "14122310-45d6-48df-b900-e9294adfee0d",
+          "cc71b891-1ff2-4622-8618-b0943599e678"
+        ]
+      },
+      "baseline_duration_ms": 7093,
+      "agentic": {
+        "answer": "The provided context does not include any information about Nimbus Systems’ revenue for the year 2025.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that the documents do not contain Nimbus Systems' revenue for 2025, matching the expected answer."
+        },
+        "route": "vector",
+        "grounded": true,
+        "retrieved_doc_ids": [
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc"
+        ]
+      },
+      "agentic_duration_ms": 9413,
+      "status": "success"
+    },
+    {
+      "type": "unanswerable",
+      "question": "Who is the current CEO of Snowpeak Cloud?",
+      "expected": "The documents do not contain this information.",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "The provided documents do not contain information about the CEO of Snowpeak Cloud.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that the documents do not contain information about the CEO of Snowpeak Cloud, matching the expected answer."
+        },
+        "retrieved_doc_ids": [
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc",
+          "cc71b891-1ff2-4622-8618-b0943599e678"
+        ]
+      },
+      "baseline_duration_ms": 6139,
+      "agentic": {
+        "answer": "I’m sorry, but the provided context does not contain any information about a “Snowpeak Cloud” entity or its CEO.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that the provided context does not contain information about Snowpeak Cloud or its CEO, matching the expected answer."
+        },
+        "route": "web",
+        "grounded": true,
+        "retrieved_doc_ids": []
+      },
+      "agentic_duration_ms": 20911,
+      "status": "success"
+    },
+    {
+      "type": "unanswerable",
+      "question": "What is Nimbus Systems' stock price today?",
+      "expected": "The documents do not contain this information.",
+      "relevant_doc_ids": [],
+      "baseline": {
+        "answer": "The documents do not contain enough information to determine Nimbus Systems’ current stock price.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that the documents do not contain enough information to determine Nimbus Systems' current stock price, matching the expected answer."
+        },
+        "retrieved_doc_ids": [
+          "72a10809-5bc0-49c5-b5b1-c9a7e6d2e3fc",
+          "cc71b891-1ff2-4622-8618-b0943599e678",
+          "14122310-45d6-48df-b900-e9294adfee0d"
+        ]
+      },
+      "baseline_duration_ms": 5536,
+      "agentic": {
+        "answer": "I’m sorry, but the provided context does not contain any information about a company called “Nimbus Systems” or its current stock price.",
+        "judge": {
+          "correct": true,
+          "reason": "The candidate correctly states that the provided context does not contain information about Nimbus Systems' stock price, which matches the expected answer."
+        },
+        "route": "web",
+        "grounded": true,
+        "retrieved_doc_ids": []
+      },
+      "agentic_duration_ms": 4151,
+      "status": "success"
+    }
+  ]
+}

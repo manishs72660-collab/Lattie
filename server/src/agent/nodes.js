@@ -63,15 +63,27 @@ export async function retrieveVector(state) {
 }
 
 export async function retrieveGraph(state) {
-  let documents = await graphSearch(state.userId, state.query);
-  if (documents.length) return { documents, route: "graph", steps: [`Traversed the knowledge graph, got ${documents.length} items`] };
-  documents = await vectorSearch(state.userId, state.query, env.RAG_TOP_K);
-  return { documents, route: "vector", steps: ["Graph had no match, fell back to document search"] };
+  const [graph, passages] = await Promise.all([
+    graphSearch(state.userId, state.query),
+    vectorSearch(state.userId, state.query, env.RAG_TOP_K),
+  ]);
+  if (!graph.length) return { documents: passages, route: "vector", steps: ["Graph had no match, fell back to document search"] };
+  // Graph facts show the links; ranked search supplies the passages that are most relevant to the question.
+  const seen = new Set(passages.map((d) => d.pageContent));
+  const documents = [graph[0], ...passages, ...graph.slice(1).filter((d) => !seen.has(d.pageContent))];
+  return { documents, route: "graph", steps: [`Traversed the knowledge graph, got ${documents.length} items`] };
 }
 
 export async function retrieveWeb(state) {
-  const documents = await webSearch(state.query, 4);
-  const note = env.TAVILY_API_KEY ? `Found ${documents.length} web results` : "Web search is not configured (no TAVILY_API_KEY)";
+  // Keep the user's own passages next to web results, so a similarly named company online cannot replace them.
+  const [web, own] = await Promise.all([
+    webSearch(state.query, 4),
+    vectorSearch(state.userId, state.question, env.RAG_TOP_K).catch(() => []),
+  ]);
+  const documents = [...own, ...web];
+  const note = env.TAVILY_API_KEY
+    ? `Found ${web.length} web results and ${own.length} passages in your documents`
+    : `Web search is not configured (no TAVILY_API_KEY), found ${own.length} passages in your documents`;
   return { documents, route: "web", webTried: true, steps: [note] };
 }
 
@@ -80,7 +92,7 @@ const gradeSchema = z.object({ relevant: z.array(z.number()).describe("1-based n
 
 export async function gradeDocs(state) {
   if (!state.documents.length) return { documents: [], steps: ["Nothing retrieved to grade"] };
-  const listing = state.documents.map((d, i) => `[${i + 1}] ${d.pageContent.slice(0, 700)}`).join("\n\n");
+  const listing = state.documents.map((d, i) => `[${i + 1}] ${d.pageContent.slice(0, d.metadata?.file === "Knowledge graph" ? 3000 : 700)}`).join("\n\n");
   const out = await makeStructuredLLM()
     .withStructuredOutput(gradeSchema, { name: "grade", ...JSON_SCHEMA })
     .invoke(`Which documents contain information that helps answer the question? Be lenient but drop clearly unrelated ones.\n\nQuestion: ${state.query}\n\nDocuments:\n${listing}`);
@@ -93,13 +105,15 @@ export async function rewrite(state) {
   const res = await makeLLM().invoke(
     `Rewrite this question so a search engine over documents finds better results. Use specific keywords and full names. Return only the rewritten question.\n\nQuestion: ${state.query}`
   );
-  const query = asText(res.content).trim().replace(/^["']|["']$/g, "");
+  // The model sometimes returns nothing: keep the previous question instead of searching for "".
+  const query = asText(res.content).trim().replace(/^["']|["']$/g, "").trim() || state.query;
   return { query, rewrites: state.rewrites + 1, steps: [`Rewrote the question: "${query}"`] };
 }
 
 /* 5. GENERATOR */
 const SYSTEM = `You answer questions using ONLY the numbered context. Cite sources inline like [1] or [2][3].
-If the context does not contain enough information, say so plainly instead of guessing. Be concise and well structured; use markdown lists when helpful.`;
+If the context does not contain enough information, say so plainly instead of guessing. Be concise and well structured; use markdown lists when helpful.
+The context may mix the user's documents with web results. Web results can be about a different person or company with a similar name, so prefer the user's documents when they disagree.`;
 
 export async function generate(state) {
   const context = state.documents.length ? formatContext(state.documents) : "(no relevant context was found)";
